@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { BUSINESS_RULES, getStoreFeeRate } from '../config/businessRules'
+import {
+  BUSINESS_RULES,
+  calculateB2BShiftPricing,
+  calculateSplitBreakdown,
+  canAssignWorkerToCnpj,
+  getStoreFeeRate
+} from '../config/businessRules'
 import {
   CURRENT_STORE,
   INITIAL_ONBOARDING,
@@ -80,14 +86,22 @@ export function usePartTimeStore() {
     0
   )
   const totalStoreSpend = storeShifts.reduce((total, shift) => {
-    const base = shift.hourlyRate * shift.durationHours * shift.vacancies
-    return total + base * (1 + feeRate)
+    return total + calculateB2BShiftPricing(
+      shift.hourlyRate,
+      shift.durationHours,
+      shift.vacancies,
+      storePlan
+    ).storeTotal
   }, 0)
 
   const modalDuration = calcDurationHours(newShiftForm.startTime, newShiftForm.endTime)
-  const modalWorkerTotal = modalDuration * newShiftForm.hourlyRate * newShiftForm.vacancies
-  const modalPlatformFee = modalWorkerTotal * feeRate
-  const modalStoreTotal = modalWorkerTotal + modalPlatformFee
+  const modalPricing = calculateB2BShiftPricing(
+    newShiftForm.hourlyRate,
+    modalDuration,
+    newShiftForm.vacancies,
+    storePlan
+  )
+  const { workerTotal: modalWorkerTotal, feeAmount: modalPlatformFee, storeTotal: modalStoreTotal } = modalPricing
   const totalGMV = splits.reduce((total, tx) => total + tx.totalPaidByStore, 0) + 14850
   const totalTakeRateRevenue = splits.reduce((total, tx) => total + tx.platformFee, 0) + 2710
   const activeSubscriptionsRevenue = BUSINESS_RULES.b2bPlans.ativo.monthlyFee * 18
@@ -195,13 +209,12 @@ export function usePartTimeStore() {
     const shift = shifts.find((item) => item.id === shiftId)
     if (!worker || !shift) return
     const weeklyCount = worker.weeklyShiftsByCnpj[shift.cnpj] ?? 0
-    if (weeklyCount >= BUSINESS_RULES.antiEmployment.maxShiftsPerWeekPerCnpj) {
+    if (!canAssignWorkerToCnpj(weeklyCount, shift.category)) {
       const suggested =
         workers.find(
           (item) =>
             item.id !== worker.id &&
-            (item.weeklyShiftsByCnpj[shift.cnpj] ?? 0) <
-              BUSINESS_RULES.antiEmployment.maxShiftsPerWeekPerCnpj
+            canAssignWorkerToCnpj(item.weeklyShiftsByCnpj[shift.cnpj] ?? 0, shift.category)
         ) ?? null
       setComplianceWarning({ shiftId, blockedWorker: worker, suggestedWorker: suggested, currentCount: weeklyCount })
       return
@@ -218,10 +231,7 @@ export function usePartTimeStore() {
     const shift = shifts.find((item) => item.id === shiftId)
     if (!shift) return
     const weeklyCount = currentWorker.weeklyShiftsByCnpj[shift.cnpj] ?? 0
-    if (
-      weeklyCount >= BUSINESS_RULES.antiEmployment.maxShiftsPerWeekPerCnpj &&
-      shift.category === 'Comércio'
-    ) {
+    if (!canAssignWorkerToCnpj(weeklyCount, shift.category)) {
       showToast(
         `Aviso Anti-Vínculo: Você já atingiu 2 turnos esta semana em ${shift.companyName}. Escolha outro estabelecimento parceiro para manter autonomia MEI!`,
         'warning'
@@ -268,13 +278,7 @@ export function usePartTimeStore() {
     if (!shift) return
     const timeStr = new Date().toTimeString().slice(0, 5)
     const workerPayout = shift.hourlyRate * shift.durationHours
-    const rateUsed = getStoreFeeRate(shift.planAtCreation)
-    const platformFee = Number((workerPayout * rateUsed).toFixed(2))
-    const totalPaidByStore = Number((workerPayout + platformFee).toFixed(2))
-    const gatewayCost = Number(
-      (totalPaidByStore * BUSINESS_RULES.payment.estimatedGatewayRate + BUSINESS_RULES.payment.microInsurancePerShift).toFixed(2)
-    )
-    const netProfit = Number((platformFee - gatewayCost).toFixed(2))
+    const splitBreakdown = calculateSplitBreakdown(workerPayout, shift.planAtCreation)
     setShifts((previous) =>
       previous.map((item) =>
         item.id === shiftId ? { ...item, status: 'Concluído', checkOutTime: timeStr } : item
@@ -287,11 +291,11 @@ export function usePartTimeStore() {
       storeName: shift.companyName,
       workerName: shift.assignedWorkerName ?? currentWorker.name,
       shiftTitle: `${shift.roleType} (${shift.durationHours}h)`,
-      totalPaidByStore,
+      totalPaidByStore: splitBreakdown.totalPaidByStore,
       workerPayout,
-      platformFee,
-      gatewayAndInsuranceCost: gatewayCost,
-      netProfit
+      platformFee: splitBreakdown.platformFee,
+      gatewayAndInsuranceCost: splitBreakdown.gatewayAndInsuranceCost,
+      netProfit: splitBreakdown.netProfit
     }
     setSplits((previous) => [newSplit, ...previous])
     showToast(`Serviço concluído! ${formatBRL(workerPayout)} liberados via Split no seu saldo PIX.`)

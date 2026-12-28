@@ -12,6 +12,7 @@ import {
   X
 } from 'lucide-react'
 import { StatusBadge } from '../../components/ui/StatusBadge'
+import { calculateB2BShiftPricing } from '../../config/businessRules'
 import { CURRENT_STORE } from '../../mocks/initialData'
 import type { usePartTimeStore } from '../../hooks/usePartTimeStore'
 import { formatBRL } from '../../utils/formatters'
@@ -22,7 +23,7 @@ type Store = ReturnType<typeof usePartTimeStore>
 export function EmpresaDashboard({ store }: { store: Store }) {
   const {
     storePlan, setStorePlan, setIsNewShiftOpen, workers, activeStoreShiftsCount, storeShifts,
-    totalStoreHours, totalStoreSpend, feeRate, complianceWarning, setComplianceWarning,
+    totalStoreHours, totalStoreSpend, complianceWarning, setComplianceWarning,
     confirmAssignWorker, allocatingShiftId, setAllocatingShiftId, handleTryAssignWorker,
     handleCheckIn, handleCheckOut, handleRateShift, isNewShiftOpen, handlePublishShift,
     newShiftForm, setNewShiftForm, modalDuration, modalWorkerTotal, modalPlatformFee,
@@ -61,9 +62,12 @@ export function EmpresaDashboard({ store }: { store: Store }) {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2"><h2 className="text-lg font-extrabold text-[#0F172A]">Turnos Publicados & Gestão de Cobertura</h2><span className="text-xs text-slate-500">Dica: clique em <strong>"Alocar Parceiro (Testar Anti-Vínculo)"</strong> em um turno aberto para testar a trava de 2 turnos/semana.</span></div>
           <div className="grid grid-cols-1 gap-4">
             {storeShifts.map((shift) => {
-              const workerTotal = shift.hourlyRate * shift.durationHours * shift.vacancies
-              const feeAmount = workerTotal * feeRate
-              const storeTotal = workerTotal + feeAmount
+              const { workerTotal, feeAmount, storeTotal } = calculateB2BShiftPricing(
+                shift.hourlyRate,
+                shift.durationHours,
+                shift.vacancies,
+                storePlan
+              )
               return <div key={shift.id} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                 <div className="space-y-2 flex-1"><div className="flex flex-wrap items-center gap-2"><StatusBadge status={shift.status} /><span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">{shift.roleType}</span><span className="text-xs font-medium text-[#10B981] inline-flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" /> Seguro de acidentes incluso</span></div><h3 className="text-base md:text-lg font-bold text-[#0F172A]">{shift.title}</h3><div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600"><span className="inline-flex items-center gap-1"><Calendar className="w-3.5 h-3.5 text-slate-400" />{shift.date}, {shift.startTime} às {shift.endTime} ({shift.durationHours}h)</span><span className="inline-flex items-center gap-1"><Users className="w-3.5 h-3.5 text-slate-400" />{shift.vacancies} vaga(s)</span>{shift.assignedWorkerName && <span className="inline-flex items-center gap-1 font-semibold text-[#0F172A]"><User className="w-3.5 h-3.5 text-[#10B981]" />Parceiro: {shift.assignedWorkerName}</span>}</div>
                   {(shift.checkInTime || shift.checkOutTime) && <div className="inline-flex flex-wrap items-center gap-3 text-xs bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg mt-1"><span className="text-slate-600">Check-in: <strong>{shift.checkInTime ?? '--:--'}</strong></span><span className="text-slate-400">•</span><span className="text-slate-600">Check-out: <strong>{shift.checkOutTime ?? '--:--'}</strong></span><span className="text-[11px] text-emerald-700 font-medium">(Conclusão de serviço autônomo)</span></div>}
