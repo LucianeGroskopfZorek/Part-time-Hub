@@ -136,7 +136,7 @@ export function usePartTimeStore() {
     setComplianceWarning(null)
     setAllocatingShiftId(null)
     setFeedFilter('Todos')
-    showToast('Dados da demonstração restaurados para o estado inicial.', 'info')
+    showToast('Dados restaurados para o estado inicial.')
   }
 
   const handlePublishShift = (event: FormEvent<HTMLFormElement>) => {

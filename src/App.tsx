@@ -29,7 +29,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-[#F8FAFC] pb-16 font-sans text-slate-800">
+    <div className="min-h-screen w-full bg-[#F8FAFC] font-sans text-slate-800">
       <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
       <AppHeader
         role={role}
@@ -39,18 +39,18 @@ export default function App() {
         onOpenCompliance={() => setIsComplianceModalOpen(true)}
         onResetDemo={resetDemo}
       />
-      <main className="w-full max-w-7xl mx-auto px-4 pt-6">{activeView}</main>
+      <main className="mx-auto w-full max-w-[1440px] px-4 pb-10 pt-6 lg:px-8 lg:pt-8">{activeView}</main>
 
       {isComplianceModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] overflow-y-auto">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200/80 bg-white shadow-2xl">
             <div className="bg-[#0F172A] text-white px-6 py-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-[#10B981]" />
                 <h2 className="font-extrabold text-base">Termo & Regras Anti-Vínculo PART-TIME</h2>
               </div>
-              <button onClick={() => setIsComplianceModalOpen(false)} className="text-slate-400 hover:text-white" aria-label="Fechar regras">
-                <X className="w-5 h-5" />
+              <button onClick={() => setIsComplianceModalOpen(false)} className="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white" aria-label="Fechar regras">
+                <X className="w-5 h-5" strokeWidth={1.75} />
               </button>
             </div>
             <div className="p-6">

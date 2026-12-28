@@ -2,13 +2,14 @@ import type { ShiftStatus } from '../../types/domain'
 
 export function StatusBadge({ status }: { status: ShiftStatus }) {
   const styles: Record<ShiftStatus, string> = {
-    Aberto: 'bg-amber-100 text-amber-800 border-amber-200',
-    Confirmado: 'bg-sky-100 text-sky-800 border-sky-200',
-    'Em andamento': 'bg-indigo-100 text-indigo-800 border-indigo-200',
-    Concluído: 'bg-emerald-100 text-emerald-800 border-emerald-200'
+    Aberto: 'bg-amber-50 text-amber-800',
+    Confirmado: 'bg-sky-50 text-sky-800',
+    'Em andamento': 'bg-indigo-50 text-indigo-800',
+    Concluído: 'bg-emerald-50 text-emerald-800'
   }
   return (
-    <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${styles[status]}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium ${styles[status]}`}>
+      <span className="size-1.5 rounded-full bg-current opacity-70" />
       {status}
     </span>
   )
